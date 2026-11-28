@@ -8,23 +8,51 @@ function resizeCanvas() {
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
 
-// 12 xil Mashina Turi (Pulli va har biri keyingisidan tezroq)
-const CARS = [
-    { id: 0, name: "Klassik Sedan", price: 0, maxSpeed: 220, accel: 0.55, handling: 0.026, color: "#3b82f6", roof: "#1d4ed8", neon: "#60a5fa", width: 1.82 },
-    { id: 1, name: "Shahar Xetchbek", price: 600, maxSpeed: 245, accel: 0.62, handling: 0.027, color: "#10b981", roof: "#047857", neon: "#34d399", width: 1.84 },
-    { id: 2, name: "Sport Kupe", price: 1400, maxSpeed: 270, accel: 0.70, handling: 0.028, color: "#06b6d4", roof: "#0e7490", neon: "#22d3ee", width: 1.86 },
-    { id: 3, name: "Turbo Rodster", price: 2500, maxSpeed: 295, accel: 0.78, handling: 0.029, color: "#eab308", roof: "#a16207", neon: "#facc15", width: 1.88 },
-    { id: 4, name: "Muscle V8", price: 4000, maxSpeed: 320, accel: 0.88, handling: 0.030, color: "#f97316", roof: "#c2410c", neon: "#fb923c", width: 1.94 },
-    { id: 5, name: "Drift GT", price: 6000, maxSpeed: 345, accel: 0.96, handling: 0.031, color: "#ef4444", roof: "#b91c1c", neon: "#f87171", width: 1.92 },
-    { id: 6, name: "Kiber Bolide", price: 8500, maxSpeed: 370, accel: 1.05, handling: 0.032, color: "#ec4899", roof: "#be185d", neon: "#f472b6", width: 1.95 },
-    { id: 7, name: "Superkar V10", price: 11500, maxSpeed: 395, accel: 1.15, handling: 0.033, color: "#8b5cf6", roof: "#6d28d9", neon: "#a78bfa", width: 1.98 },
-    { id: 8, name: "Plazma GTS", price: 15000, maxSpeed: 420, accel: 1.25, handling: 0.034, color: "#14b8a6", roof: "#0f766e", neon: "#2dd4bf", width: 2.00 },
-    { id: 9, name: "Giperkar Z", price: 20000, maxSpeed: 450, accel: 1.36, handling: 0.035, color: "#f43f5e", roof: "#9f1239", neon: "#fb7185", width: 2.02 },
-    { id: 10, name: "Kvantum Prototip", price: 27000, maxSpeed: 480, accel: 1.48, handling: 0.036, color: "#6366f1", roof: "#4338ca", neon: "#818cf8", width: 2.05 },
-    { id: 11, name: "4D Warp Omega", price: 36000, maxSpeed: 520, accel: 1.62, handling: 0.037, color: "#d946ef", roof: "#86198f", neon: "#e879f9", width: 2.08 }
+// 50 ta Mashina Turi (1-dan 50-gacha tezlik va narx oshib boradi)
+const CAR_NAMES = [
+    "Klassik Sedan", "Shahar Xetchbek", "Kompakt Kupe", "Sport Sedan", "Turbo Xetch",
+    "Krossover GT", "Rodster S1", "Sport Kupe", "Turbo Rodster", "Drift S15",
+    "Muscle V6", "GT Sport", "Apex Kupe", "Vortex R", "Muscle V8",
+    "Turbo GT-R", "Drift Pro", "Kiber Sedan", "Storm V8", "Phantom GT",
+    "Kiber Bolide", "Viper GTS", "Cobra R", "Nitro Coupe", "Superkar V8",
+    "Titan GT", "Fury V10", "Superkar V10", "Apex Predator", "Solaris GT",
+    "Plazma GTS", "Venom V12", "Hyperion S", "Nebula GT", "Mirage V12",
+    "Giperkar Z", "Valkyrie R", "Zenith GT", "Eclipse X", "Horizon V12",
+    "Kvantum Prototip", "Nova Hyper", "Pulsar X", "Chronos GT", "Aether V16",
+    "Singularity X", "Tachyon GT", "Infinity Warp", "Celestial 4D", "4D Warp Omega"
 ];
 
-// 200 ta Bosqich — Finish 1,000,000 m dan boshlanadi!
+const CAR_PALETTES = [
+    { color: "#3b82f6", roof: "#1d4ed8", neon: "#60a5fa" },
+    { color: "#10b981", roof: "#047857", neon: "#34d399" },
+    { color: "#06b6d4", roof: "#0e7490", neon: "#22d3ee" },
+    { color: "#eab308", roof: "#a16207", neon: "#facc15" },
+    { color: "#f97316", roof: "#c2410c", neon: "#fb923c" },
+    { color: "#ef4444", roof: "#b91c1c", neon: "#f87171" },
+    { color: "#ec4899", roof: "#be185d", neon: "#f472b6" },
+    { color: "#8b5cf6", roof: "#6d28d9", neon: "#a78bfa" },
+    { color: "#14b8a6", roof: "#0f766e", neon: "#2dd4bf" },
+    { color: "#d946ef", roof: "#86198f", neon: "#e879f9" }
+];
+
+const CARS = [];
+for (let i = 0; i < 50; i++) {
+    const palette = CAR_PALETTES[i % CAR_PALETTES.length];
+    CARS.push({
+        id: i,
+        name: `${i + 1}. ${CAR_NAMES[i]}`,
+        price: i === 0 ? 0 : Math.round(500 * Math.pow(i, 1.45)), // Narx bosqichma-bosqich oshadi
+        maxSpeed: 220 + (i * 20), // 1-mashina: 220 km/s -> 50-mashina: 1200 km/s!
+        accel: +(0.55 + (i * 0.045)).toFixed(3), // Tezlanish ham har bir mashinada oshadi
+        handling: +(0.025 + (i * 0.00035)).toFixed(4), // Burilish boshqaruvi silliq va barqaror
+        color: palette.color,
+        roof: palette.roof,
+        neon: palette.neon,
+        width: +(1.82 + (i * 0.006)).toFixed(3)
+    });
+}
+
+// 200 ta Bosqich — Finish 1,000,000 m dan boshlanadi va botlar tezligi har bosqichda oshadi!
 const THEMES = [
     { skyTop: "#020617", skyMid: "#1e1b4b", skyBot: "#3b82f6", curbA: "#38bdf8", curbB: "#f8fafc" },
     { skyTop: "#1c1917", skyMid: "#7c2d12", skyBot: "#f59e0b", curbA: "#f59e0b", curbB: "#fef08a" },
@@ -39,16 +67,17 @@ for (let i = 0; i < 200; i++) {
     LEVELS.push({
         index: i,
         number: i + 1,
-        distance: 1000000 + (i * 50000), // 1-bosqich 1,000,000 m, keyingi har bir bosqich +50,000 m!
-        botSpeedCap: 165 + (i * 1.4),
-        reward: 1000 + (i * 100),
+        distance: 1000000 + (i * 50000), // 1-bosqich 1,000,000 m, keyingi har bir bosqich +50,000 m
+        botSpeedCap: 175 + (i * 4.5), // Har bosqichda botlar tezligi +4.5 km/s ga oshadi (200-bosqichda ~1070 km/s)
+        botAccelBonus: i * 0.008, // Botlarning tezlanishi ham bosqich sayin kuchayadi
+        reward: 1000 + (i * 250),
         curveSeed: (i + 1) * 1.37,
         ...theme
     });
 }
 
 // Saqlangan o'yin ma'lumotlari
-let saveData = JSON.parse(localStorage.getItem('race4d_save_v1')) || {
+let saveData = JSON.parse(localStorage.getItem('race4d_save_v2')) || {
     coins: 500,
     ownedCars: [0],
     selectedCar: 0,
@@ -57,7 +86,7 @@ let saveData = JSON.parse(localStorage.getItem('race4d_save_v1')) || {
 };
 
 function saveProgress() {
-    localStorage.setItem('race4d_save_v1', JSON.stringify(saveData));
+    localStorage.setItem('race4d_save_v2', JSON.stringify(saveData));
 }
 
 const START_Z = 50;
@@ -113,7 +142,7 @@ function initAudio() {
 
 function updateAudio() {
     if (osc && gainNode && gameState === 'RACING') {
-        osc.frequency.value = 42 + (player.speed * 0.55);
+        osc.frequency.value = 42 + Math.min(260, player.speed * 0.25);
         gainNode.gain.value = 0.02 + (player.speed / currentCar.maxSpeed) * 0.04;
     } else if (gainNode) {
         gainNode.gain.value = 0;
@@ -147,10 +176,13 @@ function openMainMenu() {
     currentLevel = LEVELS[saveData.selectedLevel - 1];
     currentCar = CARS[saveData.selectedCar];
 
-    document.getElementById('menuCoinsDisplay').innerText = saveData.coins;
+    document.getElementById('menuCoinsDisplay').innerText = saveData.coins.toLocaleString();
     document.getElementById('menuUnlockedDisplay').innerText = `${saveData.unlockedLevel} / 200`;
     document.getElementById('menuSelectedLevelText').innerText = `${currentLevel.number}-Bosqich (${currentLevel.distance.toLocaleString()} m)`;
     document.getElementById('menuSelectedCarText').innerText = `${currentCar.name} (${currentCar.maxSpeed} km/s)`;
+
+    const menuGarageBtn = document.getElementById('menuGarageBtn');
+    if (menuGarageBtn) menuGarageBtn.innerText = `🚗 GARAJ (${CARS.length} Mashina)`;
 
     screens.menu.classList.remove('hidden');
 }
@@ -159,7 +191,7 @@ function openGarage() {
     gameState = 'GARAGE';
     hideAllOverlays();
     toggleHud(false);
-    document.getElementById('garageCoinsDisplay').innerText = saveData.coins;
+    document.getElementById('garageCoinsDisplay').innerText = saveData.coins.toLocaleString();
 
     const grid = document.getElementById('carGrid');
     grid.innerHTML = '';
@@ -177,7 +209,7 @@ function openGarage() {
         } else if (isOwned) {
             btnHtml = `<button class="car-action-btn select" onclick="selectCar(${car.id})">Tanlash</button>`;
         } else {
-            btnHtml = `<button class="car-action-btn buy" onclick="buyCar(${car.id})">💰 ${car.price} tanga</button>`;
+            btnHtml = `<button class="car-action-btn buy" onclick="buyCar(${car.id})">💰 ${car.price.toLocaleString()} tanga</button>`;
         }
 
         card.innerHTML = `
@@ -204,7 +236,7 @@ window.buyCar = function(carId) {
         saveProgress();
         openGarage();
     } else {
-        alert(`Mablag' yetarli emas! Sizga yana ${car.price - saveData.coins} tanga kerak.`);
+        alert(`Mablag' yetarli emas! Sizga yana ${(car.price - saveData.coins).toLocaleString()} tanga kerak.`);
     }
 };
 
@@ -283,13 +315,15 @@ function startRace() {
         isPlayer: true
     };
 
+    // Botlar tezligi va tezlanishi har bir bosqichda oshib boradi
     const cap = currentLevel.botSpeedCap;
+    const accBonus = currentLevel.botAccelBonus;
     const botConfigs = [
-        { name: "Bot-Alfa", x: 0.25, maxSpeed: cap * 0.82, accel: 0.42, color: "#ef4444", roof: "#991b1b", neon: "#ff4444" },
-        { name: "Bot-Kiber", x: -0.75, maxSpeed: cap * 0.88, accel: 0.46, color: "#eab308", roof: "#a16207", neon: "#facc15" },
-        { name: "Bot-Vorteks", x: 0.75, maxSpeed: cap * 0.92, accel: 0.50, color: "#06b6d4", roof: "#0e7490", neon: "#22d3ee" },
-        { name: "Bot-Titan", x: -0.50, maxSpeed: cap * 0.96, accel: 0.54, color: "#ec4899", roof: "#9d174d", neon: "#f472b6" },
-        { name: "Bot-Omega", x: 0.50, maxSpeed: cap * 1.00, accel: 0.58, color: "#8b5cf6", roof: "#5b21b6", neon: "#c084fc" }
+        { name: "Bot-Alfa", x: 0.25, maxSpeed: cap * 0.84, accel: 0.44 + accBonus, color: "#ef4444", roof: "#991b1b", neon: "#ff4444" },
+        { name: "Bot-Kiber", x: -0.75, maxSpeed: cap * 0.90, accel: 0.48 + accBonus, color: "#eab308", roof: "#a16207", neon: "#facc15" },
+        { name: "Bot-Vorteks", x: 0.75, maxSpeed: cap * 0.94, accel: 0.52 + accBonus, color: "#06b6d4", roof: "#0e7490", neon: "#22d3ee" },
+        { name: "Bot-Titan", x: -0.50, maxSpeed: cap * 0.98, accel: 0.56 + accBonus, color: "#ec4899", roof: "#9d174d", neon: "#f472b6" },
+        { name: "Bot-Omega", x: 0.50, maxSpeed: cap * 1.02, accel: 0.60 + accBonus, color: "#8b5cf6", roof: "#5b21b6", neon: "#c084fc" }
     ];
 
     robots = botConfigs.map((cfg, idx) => ({
@@ -383,7 +417,7 @@ function update() {
 
         const currentCurve = getRoadCurve(player.z);
         if (player.speed > 20) {
-            player.x -= currentCurve * (player.speed / 350) * 0.011;
+            player.x -= currentCurve * Math.min(1.4, player.speed / 350) * 0.011;
         }
 
         const turnSpeed = player.speed > 5 ? currentCar.handling : currentCar.handling * 0.4;
@@ -395,7 +429,7 @@ function update() {
 
         player.z += player.speed * 0.14;
 
-        // Dinamik to'siqlarni yaratish va o'tib ketilganlarini tozalash
+        // Dinamik to'siqlarni yaratish va tozalash
         while (nextObstacleZ < player.z + 2200 && nextObstacleZ < FINISH_Z - 400) {
             obstacles.push({
                 z: nextObstacleZ,
@@ -498,7 +532,7 @@ function handleRaceFinish() {
         ? `🏆 ${currentLevel.number}-BOSQICH G'OLIBI!`
         : `🏁 MARRAGA ${playerRank}-O'RINDA KELDINGIZ!`;
     document.getElementById('finishSubtitle').innerText = `Vaqt: ${player.finishTime} s | Masofa: ${currentLevel.distance.toLocaleString()} m`;
-    document.getElementById('finishRewardCoins').innerText = earnedCoins;
+    document.getElementById('finishRewardCoins').innerText = earnedCoins.toLocaleString();
 
     document.getElementById('finalResultsList').innerHTML = allRacers.map((r, idx) => `
         <div class="result-row ${r.isPlayer ? 'player-row' : ''}">
@@ -516,10 +550,10 @@ function draw() {
     const h = canvas.height;
     const horizonY = h * 0.42;
 
-    const speedRatio = player.speed / 520;
-    const shakeX = gameState === 'RACING' ? (Math.random() - 0.5) * speedRatio * 5 : 0;
-    const shakeY = gameState === 'RACING' ? (Math.random() - 0.5) * speedRatio * 3 : 0;
-    const dynamicFov = 320 - (speedRatio * 50);
+    const speedRatio = Math.min(1, player.speed / 1200);
+    const shakeX = gameState === 'RACING' ? (Math.random() - 0.5) * speedRatio * 6 : 0;
+    const shakeY = gameState === 'RACING' ? (Math.random() - 0.5) * speedRatio * 4 : 0;
+    const dynamicFov = 320 - (speedRatio * 60);
 
     ctx.save();
     ctx.translate(shakeX, shakeY);
@@ -709,18 +743,18 @@ function draw() {
 
     // 9. 4D Tezlik chiziqlari
     if (player.speed > 150 && gameState === 'RACING') {
-        const alpha = Math.min(0.6, (player.speed - 150) / 320);
+        const alpha = Math.min(0.65, (player.speed - 150) / 500);
         ctx.strokeStyle = `rgba(56, 189, 248, ${alpha})`;
         ctx.lineWidth = 2;
         const cx = w / 2, cy = horizonY;
 
         speedLines.forEach(line => {
-            line.dist += line.speed * (player.speed / 130);
+            line.dist += line.speed * Math.min(6, player.speed / 130);
             if (line.dist > Math.max(w, h)) line.dist = 80;
             const x1 = cx + Math.cos(line.angle) * line.dist;
             const y1 = cy + Math.sin(line.angle) * line.dist;
-            const x2 = cx + Math.cos(line.angle) * (line.dist + line.length * speedRatio * 2);
-            const y2 = cy + Math.sin(line.angle) * (line.dist + line.length * speedRatio * 2);
+            const x2 = cx + Math.cos(line.angle) * (line.dist + line.length * speedRatio * 2.5);
+            const y2 = cy + Math.sin(line.angle) * (line.dist + line.length * speedRatio * 2.5);
             ctx.beginPath();
             ctx.moveTo(x1, y1);
             ctx.lineTo(x2, y2);
