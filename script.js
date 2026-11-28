@@ -67,7 +67,7 @@ for (let i = 0; i < 200; i++) {
     LEVELS.push({
         index: i,
         number: i + 1,
-        distance: 1000000 + (i * 50000), // 1-bosqich 1,000,000 m, keyingi har bir bosqich +50,000 m
+        distance: 850000 + (i * 5000), // 1-bosqich 1,000,000 m, keyingi har bir bosqich +50,000 m
         botSpeedCap: 175 + (i * 4.5), // Har bosqichda botlar tezligi +4.5 km/s ga oshadi (200-bosqichda ~1070 km/s)
         botAccelBonus: i * 0.008, // Botlarning tezlanishi ham bosqich sayin kuchayadi
         reward: 1000 + (i * 250),
