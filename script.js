@@ -97,8 +97,7 @@ const TIMES_OF_DAY = [
         skyBot: "#fde047",
         sunColor: "#fef08a",
         sunY: 0.78,
-        isNight: false,
-        darkness: 0
+        isNight: false
     },
     {
         id: 'noon',
@@ -108,8 +107,7 @@ const TIMES_OF_DAY = [
         skyBot: "#bae6fd",
         sunColor: "#ffffff",
         sunY: 0.28,
-        isNight: false,
-        darkness: 0
+        isNight: false
     },
     {
         id: 'night',
@@ -119,12 +117,11 @@ const TIMES_OF_DAY = [
         skyBot: "#1e1b4b",
         sunColor: "#f8fafc",
         sunY: 0.35,
-        isNight: true,
-        darkness: 0.45
+        isNight: true
     }
 ];
 
-// 200 ta Bosqich — har bosqichda tabiat va kun vaqti almashadi
+// 200 ta Bosqich
 const LEVELS = [];
 for (let i = 0; i < 200; i++) {
     const biome = BIOMES[i % BIOMES.length];
@@ -156,6 +153,7 @@ function saveProgress() {
 }
 
 const START_Z = 50;
+const TRACK_LIMIT = 1.05; // Trassa chetidagi to'siq chegarasi (mashina bundan tashqariga chiqmaydi)
 let currentLevel = LEVELS[saveData.selectedLevel - 1];
 let currentCar = CARS[saveData.selectedCar];
 let FINISH_Z = START_Z + currentLevel.distance;
@@ -169,7 +167,7 @@ let gameState = 'MENU';
 
 const keys = { up: false, down: false, left: false, right: false };
 
-// Trassa burilishini hisoblash (yo'lning egrilik yo'nalishi)
+// Trassa vizuali burilishi
 function getRoadCurve(z) {
     if (z < START_Z + 120 || z > FINISH_Z - 150) return 0;
     const s = currentLevel.curveSeed;
@@ -480,7 +478,7 @@ function update() {
         return;
     }
 
-    // 1. O'yinchi harakati — burilishlarda o'yinchi o'zi rulni buradi!
+    // 1. O'yinchi harakati — mashina o'zidan o'zi burilmaydi va yon to'siqlardan tashqariga chiqmaydi!
     if (!player.finished) {
         if (keys.up) player.speed += currentCar.accel;
         else if (keys.down) player.speed -= currentCar.accel * 1.8;
@@ -489,21 +487,20 @@ function update() {
         if (player.speed > currentCar.maxSpeed) player.speed = currentCar.maxSpeed;
         if (player.speed < 0) player.speed = 0;
 
-        // Trassa burilganda yo'l egiladi, mashina esa to'g'riga ketishga intiladi —
-        // shu sababli o'yinchi yo'l chetiga chiqib ketmasligi uchun o'zi chapga/o'ngga burishi kerak
-        const roadCurve = getRoadCurve(player.z);
-        if (player.speed > 10) {
-            player.x -= roadCurve * Math.min(1.6, player.speed / 280) * 0.018;
-        }
-
-        // O'yinchining o'z rul boshqaruvi
+        // Mashina o'zidan o'zi burilmaydi: faqat Chap (A / ◀) yoki O'ng (D / ▶) bosilganda harakatlanadi
         const turnSpeed = player.speed > 5 ? currentCar.handling : currentCar.handling * 0.45;
         if (keys.left) player.x -= turnSpeed;
         if (keys.right) player.x += turnSpeed;
 
-        // Yo'l chetiga chiqib ketsa sekinlashadi
-        if (player.x < -1.25) { player.x = -1.25; player.speed *= 0.94; }
-        if (player.x > 1.25) { player.x = 1.25; player.speed *= 0.94; }
+        // Trassa yonidagi himoya to'siqlari (Guardrail) — mashinani trassadan chiqarmaydi
+        if (player.x < -TRACK_LIMIT) {
+            player.x = -TRACK_LIMIT;
+            player.speed *= 0.98;
+        }
+        if (player.x > TRACK_LIMIT) {
+            player.x = TRACK_LIMIT;
+            player.speed *= 0.98;
+        }
 
         player.z += player.speed * 0.14;
 
@@ -534,7 +531,7 @@ function update() {
         player.z += player.speed * 0.14;
     }
 
-    // 2. Robot poygachilar
+    // 2. Robot poygachilar (ular ham yon to'siqlardan tashqariga chiqmaydi)
     const allRacers = [player, ...robots];
     robots.forEach(bot => {
         if (!bot.finished) {
@@ -542,9 +539,12 @@ function update() {
             if (bot.speed > bot.maxSpeed) bot.speed = bot.maxSpeed;
 
             if (Math.random() < 0.01) {
-                bot.targetX = (Math.random() * 1.5) - 0.75;
+                bot.targetX = (Math.random() * 1.6) - 0.8;
             }
             bot.x += (bot.targetX - bot.x) * 0.025;
+            if (bot.x < -TRACK_LIMIT) bot.x = -TRACK_LIMIT;
+            if (bot.x > TRACK_LIMIT) bot.x = TRACK_LIMIT;
+
             bot.z += bot.speed * 0.14;
 
             if (bot.z >= FINISH_Z) {
@@ -557,13 +557,15 @@ function update() {
         }
     });
 
-    // 3. Mashinalararo to'qnashuv
+    // 3. Mashinalararo to'qnashuv (to'siqdan tashqariga itarib yubormaydi)
     for (let i = 0; i < allRacers.length; i++) {
         for (let j = i + 1; j < allRacers.length; j++) {
             const a = allRacers[i], b = allRacers[j];
             if (Math.abs(a.z - b.z) < 11 && Math.abs(a.x - b.x) < 0.32) {
                 if (a.x < b.x) { a.x -= 0.03; b.x += 0.03; }
                 else { a.x += 0.03; b.x -= 0.03; }
+                a.x = Math.max(-TRACK_LIMIT, Math.min(TRACK_LIMIT, a.x));
+                b.x = Math.max(-TRACK_LIMIT, Math.min(TRACK_LIMIT, b.x));
                 a.speed *= 0.95;
                 b.speed *= 0.95;
             }
@@ -626,7 +628,6 @@ function handleRaceFinish() {
 function drawHorizonScenery(w, horizonY, shift, biomeId, isNight) {
     ctx.save();
     if (biomeId === 'mountains') {
-        // Baland qorli tog'lar
         const peaks = [
             { x: -0.1, w: 0.35, h: 135 },
             { x: 0.18, w: 0.40, h: 165 },
@@ -639,492 +640,4 @@ function drawHorizonScenery(w, horizonY, shift, biomeId, isNight) {
             ctx.fillStyle = isNight ? '#1e293b' : '#475569';
             ctx.beginPath();
             ctx.moveTo(px, horizonY);
-            ctx.lineTo(px + pw * 0.5, horizonY - p.h);
-            ctx.lineTo(px + pw, horizonY);
-            ctx.closePath();
-            ctx.fill();
-
-            // Qorli cho'qqi
-            ctx.fillStyle = isNight ? '#94a3b8' : '#f8fafc';
-            ctx.beginPath();
-            ctx.moveTo(px + pw * 0.5, horizonY - p.h);
-            ctx.lineTo(px + pw * 0.36, horizonY - p.h * 0.62);
-            ctx.lineTo(px + pw * 0.5, horizonY - p.h * 0.70);
-            ctx.lineTo(px + pw * 0.64, horizonY - p.h * 0.62);
-            ctx.closePath();
-            ctx.fill();
-        });
-    } else if (biomeId === 'forest') {
-        // Uzoqdagi qalin o'rmon chizig'i
-        ctx.fillStyle = isNight ? '#022c22' : '#064e3b';
-        for (let x = -60; x < w + 60; x += 28) {
-            const drawX = x - (shift * 0.4) % 28;
-            const treeH = 38 + Math.sin(x * 0.15) * 14;
-            ctx.beginPath();
-            ctx.moveTo(drawX, horizonY);
-            ctx.lineTo(drawX + 14, horizonY - treeH);
-            ctx.lineTo(drawX + 28, horizonY);
-            ctx.closePath();
-            ctx.fill();
-        }
-    } else if (biomeId === 'desert') {
-        // Cho'l qum tepaliklari (barxanlar)
-        ctx.fillStyle = isNight ? '#451a03' : '#d97706';
-        ctx.beginPath();
-        ctx.moveTo(0, horizonY);
-        for (let x = 0; x <= w; x += 40) {
-            const dy = Math.sin((x + shift * 0.4) * 0.008) * 24 + 26;
-            ctx.lineTo(x, horizonY - dy);
-        }
-        ctx.lineTo(w, horizonY);
-        ctx.closePath();
-        ctx.fill();
-    } else {
-        // Yashil o'tloq tepaliklari
-        ctx.fillStyle = isNight ? '#052e16' : '#15803d';
-        ctx.beginPath();
-        ctx.moveTo(0, horizonY);
-        for (let x = 0; x <= w; x += 40) {
-            const dy = Math.cos((x + shift * 0.35) * 0.007) * 20 + 22;
-            ctx.lineTo(x, horizonY - dy);
-        }
-        ctx.lineTo(w, horizonY);
-        ctx.closePath();
-        ctx.fill();
-    }
-    ctx.restore();
-}
-
-// Biomga mos yo'l cheti obyektlarini chizish (Daraxtlar, Kaktuslar, Qoyalar, Gullar)
-function drawBiomeProp(x, y, size, biomeId, isNight, side) {
-    ctx.save();
-    if (biomeId === 'forest') {
-        // Qalin o'rmon archasi
-        ctx.fillStyle = isNight ? '#1c1917' : '#451a03';
-        ctx.fillRect(x - size * 0.08, y - size * 0.35, size * 0.16, size * 0.35);
-
-        ctx.fillStyle = isNight ? '#064e3b' : '#047857';
-        ctx.beginPath();
-        ctx.moveTo(x, y - size * 1.35);
-        ctx.lineTo(x - size * 0.45, y - size * 0.3);
-        ctx.lineTo(x + size * 0.45, y - size * 0.3);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.fillStyle = isNight ? '#065f46' : '#10b981';
-        ctx.beginPath();
-        ctx.moveTo(x, y - size * 1.55);
-        ctx.lineTo(x - size * 0.35, y - size * 0.75);
-        ctx.lineTo(x + size * 0.35, y - size * 0.75);
-        ctx.closePath();
-        ctx.fill();
-    } else if (biomeId === 'desert') {
-        // Cho'l kaktusi
-        ctx.fillStyle = isNight ? '#14532d' : '#15803d';
-        ctx.fillRect(x - size * 0.09, y - size * 1.0, size * 0.18, size * 1.0);
-        ctx.fillRect(x - size * 0.28, y - size * 0.7, size * 0.2, size * 0.12);
-        ctx.fillRect(x - size * 0.28, y - size * 0.88, size * 0.1, size * 0.22);
-        ctx.fillRect(x + size * 0.08, y - size * 0.58, size * 0.2, size * 0.12);
-        ctx.fillRect(x + size * 0.18, y - size * 0.78, size * 0.1, size * 0.24);
-    } else if (biomeId === 'mountains') {
-        // Tog' qoyasi va qorli cho'qqi
-        ctx.fillStyle = isNight ? '#334155' : '#64748b';
-        ctx.beginPath();
-        ctx.moveTo(x, y - size * 1.25);
-        ctx.lineTo(x - size * 0.55, y);
-        ctx.lineTo(x + size * 0.55, y);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.fillStyle = isNight ? '#cbd5e1' : '#ffffff';
-        ctx.beginPath();
-        ctx.moveTo(x, y - size * 1.25);
-        ctx.lineTo(x - size * 0.18, y - size * 0.85);
-        ctx.lineTo(x + size * 0.18, y - size * 0.85);
-        ctx.closePath();
-        ctx.fill();
-    } else {
-        // Yashil o'tloq: butalar va rangli gullar
-        ctx.fillStyle = isNight ? '#14532d' : '#22c55e';
-        ctx.beginPath();
-        ctx.arc(x, y - size * 0.25, size * 0.35, 0, Math.PI * 2);
-        ctx.arc(x - size * 0.22, y - size * 0.18, size * 0.25, 0, Math.PI * 2);
-        ctx.arc(x + size * 0.22, y - size * 0.18, size * 0.25, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (!isNight) {
-            ctx.fillStyle = side > 0 ? '#facc15' : '#f43f5e';
-            ctx.beginPath();
-            ctx.arc(x - size * 0.1, y - size * 0.3, size * 0.07, 0, Math.PI * 2);
-            ctx.arc(x + size * 0.14, y - size * 0.22, size * 0.07, 0, Math.PI * 2);
-            ctx.fill();
-        }
-    }
-
-    // Tunda yo'l chetida yorug'lik ustunchalari yonib turadi
-    if (isNight) {
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(x - side * size * 0.45, y - size * 0.35, size * 0.06, size * 0.35);
-        ctx.fillStyle = '#facc15';
-        ctx.beginPath();
-        ctx.arc(x - side * size * 0.42, y - size * 0.38, size * 0.09, 0, Math.PI * 2);
-        ctx.fill();
-    }
-    ctx.restore();
-}
-
-// 4D Grafikani, tabiatni, kun vaqtini va egri trassani chizish
-function draw() {
-    const w = canvas.width;
-    const h = canvas.height;
-    const horizonY = h * 0.42;
-    const tod = currentLevel.timeOfDay;
-    const biome = currentLevel.biome;
-
-    const speedRatio = Math.min(1, player.speed / 1200);
-    const shakeX = gameState === 'RACING' ? (Math.random() - 0.5) * speedRatio * 6 : 0;
-    const shakeY = gameState === 'RACING' ? (Math.random() - 0.5) * speedRatio * 4 : 0;
-    const dynamicFov = 320 - (speedRatio * 60);
-
-    ctx.save();
-    ctx.translate(shakeX, shakeY);
-
-    // 1. Kun vaqtiga mos Osmon (Ertalab / Abed / Tun)
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
-    skyGrad.addColorStop(0, tod.skyTop);
-    skyGrad.addColorStop(0.55, tod.skyMid);
-    skyGrad.addColorStop(1, tod.skyBot);
-    ctx.fillStyle = skyGrad;
-    ctx.fillRect(-10, -10, w + 20, horizonY + 10);
-
-    // Tunda yulduzlar
-    if (tod.isNight) {
-        ctx.fillStyle = '#ffffff';
-        stars.forEach(st => {
-            ctx.beginPath();
-            ctx.arc(st.x * w, st.y * h, st.r, 0, Math.PI * 2);
-            ctx.fill();
-        });
-    }
-
-    // Quyosh yoki Oy
-    const horizonCurveShift = getRoadCurve(player.z) * 110;
-    ctx.fillStyle = tod.sunColor;
-    ctx.beginPath();
-    ctx.arc(w * 0.65 - horizonCurveShift, horizonY * tod.sunY, tod.isNight ? 36 : 58, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Ufqdagi tabiat (Tog'lar, O'rmon, Cho'l, O'tloq)
-    drawHorizonScenery(w, horizonY, horizonCurveShift, biome.id, tod.isNight);
-
-    // 2. Biomga mos Yer maydoni
-    const groundGrad = ctx.createLinearGradient(0, horizonY, 0, h);
-    groundGrad.addColorStop(0, biome.groundTop);
-    groundGrad.addColorStop(1, biome.groundBot);
-    ctx.fillStyle = groundGrad;
-    ctx.fillRect(-10, horizonY, w + 20, h - horizonY + 20);
-
-    // Tungi qorong'ulik qatlami yer ustida
-    if (tod.isNight) {
-        ctx.fillStyle = 'rgba(2, 6, 23, 0.52)';
-        ctx.fillRect(-10, horizonY, w + 20, h - horizonY + 20);
-    }
-
-    // 3. Egri Yo'l Segmentlari
-    const camX = player.x * 0.55;
-    const camY = 1.55;
-    const camZ = player.z - 28;
-    const segLen = 20;
-    const numSegs = 100;
-    const startSeg = Math.floor(camZ / segLen);
-
-    let curveOffsets = new Array(numSegs + 2).fill(0);
-    let dx = 0;
-    let ddx = 0;
-    for (let i = 1; i <= numSegs + 1; i++) {
-        const zWorld = (startSeg + i) * segLen;
-        if (zWorld > player.z) {
-            ddx += getRoadCurve(zWorld) * 0.016;
-            dx += ddx;
-        }
-        curveOffsets[i] = dx;
-    }
-
-    for (let i = numSegs; i >= 1; i--) {
-        const segIdx = startSeg + i;
-        const z1 = segIdx * segLen;
-        const z2 = (segIdx + 1) * segLen;
-        if (z1 <= camZ + 1) continue;
-
-        const c1 = curveOffsets[i];
-        const c2 = curveOffsets[i + 1];
-
-        const p1L = project4D(-1.35 + c1, 0, z1, camX, camY, camZ, dynamicFov);
-        const p1R = project4D(1.35 + c1, 0, z1, camX, camY, camZ, dynamicFov);
-        const p2L = project4D(-1.35 + c2, 0, z2, camX, camY, camZ, dynamicFov);
-        const p2R = project4D(1.35 + c2, 0, z2, camX, camY, camZ, dynamicFov);
-
-        if (!p1L || !p2L) continue;
-
-        const isDark = segIdx % 2 === 0;
-        ctx.fillStyle = isDark ? (tod.isNight ? '#1e293b' : '#334155') : (tod.isNight ? '#0f172a' : '#1e293b');
-        ctx.beginPath();
-        ctx.moveTo(p1L.x, p1L.y);
-        ctx.lineTo(p1R.x, p1R.y);
-        ctx.lineTo(p2R.x, p2R.y);
-        ctx.lineTo(p2L.x, p2L.y);
-        ctx.closePath();
-        ctx.fill();
-
-        const curbW1 = (p1R.x - p1L.x) * 0.04;
-        const curbW2 = (p2R.x - p2L.x) * 0.04;
-        ctx.fillStyle = isDark ? biome.curbA : biome.curbB;
-
-        ctx.beginPath();
-        ctx.moveTo(p1L.x - curbW1, p1L.y);
-        ctx.lineTo(p1L.x, p1L.y);
-        ctx.lineTo(p2L.x, p2L.y);
-        ctx.lineTo(p2L.x - curbW2, p2L.y);
-        ctx.fill();
-
-        ctx.beginPath();
-        ctx.moveTo(p1R.x, p1R.y);
-        ctx.lineTo(p1R.x + curbW1, p1R.y);
-        ctx.lineTo(p2R.x + curbW2, p2R.y);
-        ctx.lineTo(p2R.x, p2R.y);
-        ctx.fill();
-
-        if (isDark) {
-            const lineW1 = (p1R.x - p1L.x) * 0.012;
-            const lineW2 = (p2R.x - p2L.x) * 0.012;
-            const mid1 = (p1L.x + p1R.x) / 2;
-            const mid2 = (p2L.x + p2R.x) / 2;
-
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
-            ctx.beginPath();
-            ctx.moveTo(mid1 - lineW1, p1L.y);
-            ctx.lineTo(mid1 + lineW1, p1L.y);
-            ctx.lineTo(mid2 + lineW2, p2L.y);
-            ctx.lineTo(mid2 - lineW2, p2L.y);
-            ctx.fill();
-        }
-    }
-
-    function getCurveAtZ(zTarget) {
-        const idx = Math.floor((zTarget - camZ) / segLen);
-        if (idx <= 0) return 0;
-        if (idx >= numSegs) return curveOffsets[numSegs];
-        const frac = ((zTarget - camZ) % segLen) / segLen;
-        return curveOffsets[idx] + (curveOffsets[idx + 1] - curveOffsets[idx]) * frac;
-    }
-
-    // 4. START va FINISH Arkalari
-    drawBannerArch(START_Z + 12, "START", "#22c55e", getCurveAtZ(START_Z + 12), camX, camY, camZ, dynamicFov, horizonY);
-    drawBannerArch(FINISH_Z, "FINISH", "#facc15", getCurveAtZ(FINISH_Z), camX, camY, camZ, dynamicFov, horizonY);
-
-    // 5. Yo'l chetidagi tabiat obyektlari (O'rmon daraxtlari, Cho'l kaktuslari, Tog' qoyalari, O'tloq)
-    const firstPost = Math.floor(camZ / 40) * 40;
-    for (let zPost = firstPost + 1900; zPost > camZ + 5; zPost -= 40) {
-        const side = (zPost / 40) % 2 === 0 ? -1 : 1;
-        const cOff = getCurveAtZ(zPost);
-        const pos = project4D(side * 2.25 + cOff, 0, zPost, camX, camY, camZ, dynamicFov);
-        if (!pos || pos.y < horizonY) continue;
-        const size = pos.scale * 135;
-        drawBiomeProp(pos.x, pos.y, size, biome.id, tod.isNight, side);
-    }
-
-    // 6. To'siqlar (Konuslar)
-    obstacles.forEach(obs => {
-        if (obs.z > camZ + 2 && obs.z < camZ + 1800) {
-            const cOff = getCurveAtZ(obs.z);
-            const pos = project4D(obs.x + cOff, 0, obs.z, camX, camY, camZ, dynamicFov);
-            if (!pos || pos.y < horizonY) return;
-            const s = pos.scale * 55;
-            ctx.fillStyle = '#f97316';
-            ctx.beginPath();
-            ctx.moveTo(pos.x, pos.y - s);
-            ctx.lineTo(pos.x - s * 0.45, pos.y);
-            ctx.lineTo(pos.x + s * 0.45, pos.y);
-            ctx.closePath();
-            ctx.fill();
-            ctx.fillStyle = '#fff';
-            ctx.fillRect(pos.x - s * 0.25, pos.y - s * 0.5, s * 0.5, s * 0.16);
-        }
-    });
-
-    // 7. Robot mashinalari
-    const sortedRobots = [...robots].sort((a, b) => b.z - a.z);
-    sortedRobots.forEach(bot => {
-        if (bot.z <= camZ + 2) return;
-        const cOff = getCurveAtZ(bot.z);
-        const pos = project4D(bot.x + cOff, 0, bot.z, camX, camY, camZ, dynamicFov);
-        if (!pos || pos.y < horizonY - 20) return;
-        const botTilt = getRoadCurve(bot.z) * 0.05;
-        draw4DCar(pos.x, pos.y, pos.scale * 120, bot.color, bot.roof, bot.neon, botTilt, bot.name, false, tod.isNight);
-    });
-
-    // 8. O'z mashinangiz
-    const playerPos = project4D(player.x, 0, player.z, camX, camY, camZ, dynamicFov);
-    const playerScreenX = playerPos ? playerPos.x : (w / 2);
-    const playerScreenY = h - 65;
-    const playerTilt = (keys.left ? -0.065 : (keys.right ? 0.065 : 0));
-    const playerCarSize = Math.min(210, w * 0.24) * (currentCar.width / 1.85);
-
-    draw4DCar(
-        playerScreenX,
-        playerScreenY,
-        playerCarSize,
-        currentCar.color,
-        currentCar.roof,
-        currentCar.neon,
-        playerTilt,
-        "SIZ",
-        true,
-        tod.isNight
-    );
-
-    // 9. 4D Tezlik chiziqlari
-    if (player.speed > 150 && gameState === 'RACING') {
-        const alpha = Math.min(0.65, (player.speed - 150) / 500);
-        ctx.strokeStyle = `rgba(56, 189, 248, ${alpha})`;
-        ctx.lineWidth = 2;
-        const cx = w / 2, cy = horizonY;
-
-        speedLines.forEach(line => {
-            line.dist += line.speed * Math.min(6, player.speed / 130);
-            if (line.dist > Math.max(w, h)) line.dist = 80;
-            const x1 = cx + Math.cos(line.angle) * line.dist;
-            const y1 = cy + Math.sin(line.angle) * line.dist;
-            const x2 = cx + Math.cos(line.angle) * (line.dist + line.length * speedRatio * 2.5);
-            const y2 = cy + Math.sin(line.angle) * (line.dist + line.length * speedRatio * 2.5);
-            ctx.beginPath();
-            ctx.moveTo(x1, y1);
-            ctx.lineTo(x2, y2);
-            ctx.stroke();
-        });
-    }
-
-    ctx.restore();
-}
-
-function drawBannerArch(zPos, text, color, curveOffset, camX, camY, camZ, dynamicFov, horizonY) {
-    if (zPos <= camZ + 2 || zPos > camZ + 2200) return;
-    const pL = project4D(-1.45 + curveOffset, 0, zPos, camX, camY, camZ, dynamicFov);
-    const pR = project4D(1.45 + curveOffset, 0, zPos, camX, camY, camZ, dynamicFov);
-    if (!pL || !pR || pL.y < horizonY) return;
-
-    const archW = pR.x - pL.x;
-    const archH = archW * 0.42;
-
-    ctx.fillStyle = color;
-    ctx.fillRect(pL.x, pL.y - archH * 0.06, archW, archH * 0.08);
-
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(pL.x - archW * 0.04, pL.y - archH, archW * 0.06, archH);
-    ctx.fillRect(pR.x - archW * 0.02, pR.y - archH, archW * 0.06, archH);
-
-    ctx.fillStyle = color;
-    ctx.fillRect(pL.x - archW * 0.04, pL.y - archH, archW * 1.08, archH * 0.28);
-
-    ctx.fillStyle = '#000';
-    ctx.font = `bold ${Math.max(10, Math.floor(archH * 0.2))}px sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.fillText(text, (pL.x + pR.x) / 2, pL.y - archH * 0.79);
-}
-
-function draw4DCar(x, y, size, bodyColor, roofColor, neonColor, tilt, label, isPlayer, isNight) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(tilt);
-
-    const w = size;
-    const h = size * 0.48;
-
-    // Tunda mashina old fara nurlari
-    if (isNight && isPlayer) {
-        const beamGrad = ctx.createLinearGradient(0, -h * 0.5, 0, -h * 4.2);
-        beamGrad.addColorStop(0, 'rgba(254, 249, 195, 0.45)');
-        beamGrad.addColorStop(1, 'rgba(254, 249, 195, 0)');
-        ctx.fillStyle = beamGrad;
-        ctx.beginPath();
-        ctx.moveTo(-w * 0.35, -h * 0.5);
-        ctx.lineTo(-w * 0.95, -h * 4.2);
-        ctx.lineTo(w * 0.95, -h * 4.2);
-        ctx.lineTo(w * 0.35, -h * 0.5);
-        ctx.closePath();
-        ctx.fill();
-    }
-
-    ctx.shadowColor = neonColor;
-    ctx.shadowBlur = isNight ? 32 : (isPlayer ? 20 : 10);
-    ctx.fillStyle = neonColor;
-    ctx.beginPath();
-    ctx.ellipse(0, 4, w * 0.56, h * 0.20, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.shadowBlur = 0;
-
-    ctx.fillStyle = '#050811';
-    ctx.fillRect(-w * 0.53, -h * 0.36, w * 0.17, h * 0.40);
-    ctx.fillRect(w * 0.36, -h * 0.36, w * 0.17, h * 0.40);
-
-    ctx.fillStyle = bodyColor;
-    ctx.beginPath();
-    ctx.roundRect(-w * 0.48, -h * 0.66, w * 0.96, h * 0.54, 10);
-    ctx.fill();
-
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-    ctx.fillRect(-w * 0.42, -h * 0.62, w * 0.84, h * 0.08);
-
-    ctx.fillStyle = roofColor;
-    ctx.beginPath();
-    ctx.moveTo(-w * 0.34, -h * 0.66);
-    ctx.lineTo(-w * 0.23, -h * 1.06);
-    ctx.lineTo(w * 0.23, -h * 1.06);
-    ctx.lineTo(w * 0.34, -h * 0.66);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#020617';
-    ctx.beginPath();
-    ctx.moveTo(-w * 0.28, -h * 0.69);
-    ctx.lineTo(-w * 0.19, -h * 0.99);
-    ctx.lineTo(w * 0.19, -h * 0.99);
-    ctx.lineTo(w * 0.28, -h * 0.69);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(-w * 0.46, -h * 0.76, w * 0.92, h * 0.07);
-    ctx.fillRect(-w * 0.36, -h * 0.70, w * 0.06, h * 0.08);
-    ctx.fillRect(w * 0.30, -h * 0.70, w * 0.06, h * 0.08);
-
-    if ((isPlayer && keys.up && player.speed > 90) || (!isPlayer && gameState === 'RACING')) {
-        ctx.fillStyle = '#38bdf8';
-        ctx.beginPath();
-        ctx.arc(-w * 0.27, -h * 0.18, w * 0.06, 0, Math.PI * 2);
-        ctx.arc(w * 0.27, -h * 0.18, w * 0.06, 0, Math.PI * 2);
-        ctx.fill();
-    }
-
-    ctx.fillStyle = (isPlayer && keys.down) ? '#ff0000' : '#f43f5e';
-    ctx.fillRect(-w * 0.44, -h * 0.52, w * 0.24, h * 0.14);
-    ctx.fillRect(w * 0.20, -h * 0.52, w * 0.24, h * 0.14);
-
-    if (!isPlayer && size > 28) {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-        ctx.font = `bold ${Math.max(10, Math.floor(size * 0.13))}px sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.fillText(label, 0, -h * 1.22);
-    }
-
-    ctx.restore();
-}
-
-function gameLoop() {
-    update();
-    draw();
-    requestAnimationFrame(gameLoop);
-}
-
-openMainMenu();
-gameLoop();
+            ctx.lineTo(px + pw * 0.5,
